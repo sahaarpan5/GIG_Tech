@@ -27,6 +27,7 @@ import ProfileScreen from '../Page/ProfileScreen';
 import ActivityReportScreen from '../Page/ActivityReportScreen';
 
 import MyEarningsScreen from '../Page/MyEarningsScreen';
+import EShopCardScreen from '../Page/EShopCardScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -53,6 +54,7 @@ const AppNavigator = () => {
           <Stack.Screen name="ProfileScreen" component={ProfileScreen} />
           <Stack.Screen name="ActivityReportScreen" component={ActivityReportScreen} />
            <Stack.Screen name="MyEarningsScreen" component={MyEarningsScreen} />
+           <Stack.Screen name="EShopCardScreen" component={EShopCardScreen} />
 
         {/* Main App (Bottom Tabs) */}
         <Stack.Screen name="MainTabNavigator" component={MainTabNavigator} />

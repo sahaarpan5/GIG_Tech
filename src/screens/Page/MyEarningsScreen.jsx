@@ -38,6 +38,16 @@ const EARNINGS_TRANSLATIONS = {
         transactionMode: 'Transaction Mode',
         disbursementDate: 'Payment Date',
         transactions: 'Transactions',
+        grossCommission: 'Gross Commission',
+        tds: 'TDS',
+        utrDetails: 'UTR Details',
+        expectedEarning: 'Expected Earning',
+        expectedEarningSubtitle: 'Your commission summary',
+        loadingExpectedEarning: 'Loading expected earnings...',
+        grossCommission: 'Gross Commission',
+        tds: 'TDS',
+        netCommission: 'Net Commission',
+        noExpectedEarning: 'No expected earning data found.',
     },
     Hindi: {
         title: 'मेरी कमाई',
@@ -57,6 +67,16 @@ const EARNINGS_TRANSLATIONS = {
         transactionMode: 'लेन-देन का तरीका',
         disbursementDate: 'भुगतान तिथि',
         transactions: 'लेन-देन',
+        grossCommission: 'कुल कमीशन',
+        tds: 'टीडीएस',
+        utrDetails: 'यूटीआर विवरण',
+        expectedEarning: 'अनुमानित कमाई',
+        expectedEarningSubtitle: 'आपके कमीशन का विवरण',
+        loadingExpectedEarning: 'अनुमानित कमाई लोड हो रही है...',
+        grossCommission: 'कुल कमीशन',
+        tds: 'टीडीएस',
+        netCommission: 'शुद्ध कमीशन',
+        noExpectedEarning: 'अनुमानित कमाई का डेटा नहीं मिला।',
     },
     Bengali: {
         title: 'আমার উপার্জন',
@@ -76,6 +96,16 @@ const EARNINGS_TRANSLATIONS = {
         transactionMode: 'লেনদেনের ধরন',
         disbursementDate: 'পরিশোধের তারিখ',
         transactions: 'লেনদেন',
+        grossCommission: 'মোট কমিশন',
+        tds: 'টিডিএস',
+        utrDetails: 'ইউটিআর বিবরণ',
+        expectedEarning: 'প্রত্যাশিত উপার্জন',
+        expectedEarningSubtitle: 'আপনার কমিশনের বিবরণ',
+        loadingExpectedEarning: 'প্রত্যাশিত উপার্জন লোড হচ্ছে...',
+        grossCommission: 'মোট কমিশন',
+        tds: 'টিডিএস',
+        netCommission: 'নিট কমিশন',
+        noExpectedEarning: 'প্রত্যাশিত উপার্জনের তথ্য পাওয়া যায়নি।',
     },
 };
 
@@ -114,6 +144,11 @@ const MyEarningsScreen = ({ navigation }) => {
 
     const [disbursementsData, setDisbursementsData] = useState([]);
     const [loading, setLoading] = useState(false);
+
+    const [expectedEarningModalVisible, setExpectedEarningModalVisible] = useState(false);
+    const [expectedEarningLoading, setExpectedEarningLoading] = useState(false);
+    const [expectedEarningData, setExpectedEarningData] = useState(null);
+    const [expectedEarningError, setExpectedEarningError] = useState('');
 
 
     const getCurrentMonthDateRange = () => {
@@ -190,6 +225,7 @@ const MyEarningsScreen = ({ navigation }) => {
 
             const token = await AsyncStorage.getItem('accessToken');
             const payrollCode = await AsyncStorage.getItem('workerPayrollCode');
+            console.log('Fetching disbursements with token:', token, 'and payrollCode:', payrollCode);
 
             if (!token || !payrollCode) {
                 setDisbursementsData([]);
@@ -266,6 +302,71 @@ const MyEarningsScreen = ({ navigation }) => {
         }
     };
 
+    const fetchExpectedEarning = async () => {
+        setExpectedEarningModalVisible(true);
+        setExpectedEarningLoading(true);
+        setExpectedEarningData(null);
+        setExpectedEarningError('');
+
+        try {
+            const token = await AsyncStorage.getItem('accessToken');
+            const payrollCode = await AsyncStorage.getItem('workerPayrollCode');
+
+            if (!token || !payrollCode) {
+                setExpectedEarningError(
+                    'Login token or worker payroll code not found.'
+                );
+                return;
+            }
+
+            const payload = {
+                Worker_PayrollCode: payrollCode,
+                Op: 4,
+            };
+
+            const response = await axios.post(
+                API.WORKER_DETAILS,
+                payload,
+                {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${token}`,
+                    },
+                    timeout: 30000,
+                }
+            );
+
+            if (response.data?.Status === true) {
+                const data = Array.isArray(response.data?.Data)
+                    ? response.data.Data[0]
+                    : response.data?.Data;
+
+                setExpectedEarningData(data || null);
+
+                if (!data) {
+                    setExpectedEarningError('No expected earning data found.');
+                }
+            } else {
+                setExpectedEarningError(
+                    response.data?.Message || 'Unable to fetch expected earnings.'
+                );
+            }
+
+        } catch (error) {
+            console.log(
+                'Expected Earning API Error:',
+                error.response?.data || error.message
+            );
+
+            setExpectedEarningError(
+                error.response?.data?.Message ||
+                'Something went wrong while fetching expected earnings.'
+            );
+        } finally {
+            setExpectedEarningLoading(false);
+        }
+    };
+
     const handleShow = () => {
         if (!startDate || !endDate) {
             setAlertMessage(t('dateRequired'));
@@ -302,11 +403,25 @@ const MyEarningsScreen = ({ navigation }) => {
     };
 
     /* ---------- Card renderer ---------- */
+    /* ---------- Card renderer ---------- */
     const renderItem = ({ item }) => {
         const modeMeta = getModeMeta(item.Transaction_Mode);
+
+        const grossCommission = Number(item.GrossCommission || 0);
+        const tds = Number(item.TDS || 0);
+        const calculatedAmount = grossCommission - tds;
+        const disbursementAmount = Number(item.DisbursementAmount || 0);
+
+        const formatAmount = (amount) =>
+            Number(amount || 0).toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            });
+
         return (
             <View style={styles.card}>
-                {/* Header: Mode chip + Amount */}
+
+                {/* Header: Transaction Mode */}
                 <View style={styles.cardHeaderRow}>
                     <View style={[styles.modeChip, { backgroundColor: modeMeta.bg }]}>
                         <Image
@@ -319,30 +434,62 @@ const MyEarningsScreen = ({ navigation }) => {
                             }}
                             resizeMode="contain"
                         />
+
                         <Text style={[styles.modeChipText, { color: modeMeta.color }]}>
                             {item.Transaction_Mode || '—'}
                         </Text>
                     </View>
 
                     <Text style={styles.amountValue}>
-                        ₹ {Number(item.DisbursementAmount || 0).toLocaleString()}
+                        ₹ {formatAmount(disbursementAmount)}
                     </Text>
                 </View>
 
                 <View style={styles.cardDivider} />
 
+                {/* Gross Commission */}
                 <View style={styles.detailRow}>
-                    <Text style={styles.detailLabel}>{t('disbursementAmount')}</Text>
-                    <Text style={[styles.detailValue, styles.detailAmount]}>
-                        ₹ {Number(item.DisbursementAmount || 0).toFixed(2)}
+                    <Text style={styles.detailLabel}>{t('grossCommission')}</Text>
+                    <Text style={styles.detailValue}>
+                        ₹ {formatAmount(grossCommission)}
                     </Text>
                 </View>
 
+                {/* TDS */}
                 <View style={styles.detailRow}>
-                    <Text style={styles.detailLabel}>{t('transactionMode')}</Text>
-                    <Text style={styles.detailValue}>{item.Transaction_Mode || '—'}</Text>
+                    <Text style={styles.detailLabel}>{t('tds')}</Text>
+                    <Text style={styles.detailValue}>
+                        − ₹ {formatAmount(tds)}
+                    </Text>
                 </View>
 
+                {/* Calculation */}
+                <View style={styles.calculationContainer}>
+
+
+                    <View style={styles.calculationDivider} />
+
+                    <View style={styles.calculationResultRow}>
+                        <Text style={styles.calculationResultLabel}>
+                            {t('disbursementAmount')}
+
+                        </Text>
+
+                        <Text style={styles.calculationResultAmount}>
+                            ₹ {formatAmount(disbursementAmount)}
+                        </Text>
+                    </View>
+                </View>
+
+                {/* Transaction Mode */}
+                <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>{t('transactionMode')}</Text>
+                    <Text style={styles.detailValue}>
+                        {item.Transaction_Mode || '—'}
+                    </Text>
+                </View>
+
+                {/* Payment Date */}
                 <View style={styles.detailRow}>
                     <Text style={styles.detailLabel}>{t('disbursementDate')}</Text>
                     <Text style={styles.detailValue}>
@@ -350,8 +497,9 @@ const MyEarningsScreen = ({ navigation }) => {
                     </Text>
                 </View>
 
+                {/* UTR Details */}
                 <View style={styles.utrDetailsContainer}>
-                    <Text style={styles.detailLabel}>UTR Details</Text>
+                    <Text style={styles.detailLabel}>{t('utrDetails')}</Text>
 
                     <Text style={styles.utrDetailsValue}>
                         {String(item.UTR_Data || '—').trim()}
@@ -361,8 +509,11 @@ const MyEarningsScreen = ({ navigation }) => {
                 {/* Time */}
                 <View style={styles.timeRow}>
                     <View style={styles.timeDot} />
-                    <Text style={styles.timeText}>{formatTime(item.Disbursement_Date)}</Text>
+                    <Text style={styles.timeText}>
+                        {formatTime(item.Disbursement_Date)}
+                    </Text>
                 </View>
+
             </View>
         );
     };
@@ -480,7 +631,15 @@ const MyEarningsScreen = ({ navigation }) => {
 
                     <Text style={styles.headerTitle}>{t('title')}</Text>
 
-                    <View style={{ width: 38 }} />
+                    <TouchableOpacity
+                        style={styles.expectedEarningButton}
+                        onPress={fetchExpectedEarning}
+                        activeOpacity={0.8}
+                    >
+                        <Text style={styles.expectedEarningButtonText}>
+                            {t('expectedEarning')}
+                        </Text>
+                    </TouchableOpacity>
                 </View>
 
                 {/* Date filter */}
@@ -727,6 +886,125 @@ const MyEarningsScreen = ({ navigation }) => {
                         >
                             <Text style={styles.calendarCancelText}>
                                 Cancel
+                            </Text>
+                        </TouchableOpacity>
+
+                    </View>
+                </View>
+            </Modal>
+
+
+            {/* ============ EXPECTED EARNING MODAL ============ */}
+            <Modal
+                visible={expectedEarningModalVisible}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setExpectedEarningModalVisible(false)}
+            >
+                <View style={styles.expectedEarningBackdrop}>
+                    <View style={styles.expectedEarningModal}>
+
+                        {/* Modal Header */}
+                        <View style={styles.expectedEarningHeader}>
+                            <View>
+                                <Text style={styles.expectedEarningTitle}>
+                                    {t('expectedEarning')}
+                                </Text>
+                                <Text style={styles.expectedEarningSubtitle}>
+                                    {t('expectedEarningSubtitle')}
+                                </Text>
+                            </View>
+
+                            <TouchableOpacity
+                                style={styles.expectedEarningClose}
+                                onPress={() => setExpectedEarningModalVisible(false)}
+                            >
+                                <Text style={styles.expectedEarningCloseText}>✕</Text>
+                            </TouchableOpacity>
+                        </View>
+
+                        {/* Loader */}
+                        {expectedEarningLoading ? (
+                            <View style={styles.expectedEarningLoader}>
+                                <ActivityIndicator size="large" color="#047282" />
+                                <Text style={styles.expectedEarningLoaderText}>
+                                    {t('loadingExpectedEarning')}
+                                </Text>
+                            </View>
+                        ) : expectedEarningError ? (
+                            <View style={styles.expectedEarningEmpty}>
+                                <Text style={styles.expectedEarningErrorText}>
+                                    {expectedEarningError}
+                                </Text>
+                            </View>
+                        ) : expectedEarningData ? (
+                            <View style={styles.expectedEarningContent}>
+
+                                {/* Gross Commission */}
+                                <View style={styles.expectedEarningRow}>
+                                    <Text style={styles.expectedEarningLabel}>
+                                        {t('grossCommission')}
+                                    </Text>
+                                    <Text style={styles.expectedEarningValue}>
+                                        ₹ {Number(
+                                            expectedEarningData.GrossCommission || 0
+                                        ).toLocaleString('en-IN', {
+                                            minimumFractionDigits: 2,
+                                            maximumFractionDigits: 2,
+                                        })}
+                                    </Text>
+                                </View>
+
+                                {/* TDS */}
+                                <View style={styles.expectedEarningRow}>
+                                    <Text style={styles.expectedEarningLabel}>
+                                        {t('tds')}
+                                    </Text>
+                                    <Text style={styles.expectedEarningTds}>
+                                        − ₹ {Number(
+                                            expectedEarningData.TDS || 0
+                                        ).toLocaleString('en-IN', {
+                                            minimumFractionDigits: 2,
+                                            maximumFractionDigits: 2,
+                                        })}
+                                    </Text>
+                                </View>
+
+                                <View style={styles.expectedEarningDivider} />
+
+                                {/* Net Commission */}
+                                <View style={styles.expectedNetCard}>
+                                    <Text style={styles.expectedNetLabel}>
+                                        {t('netCommission')}
+                                    </Text>
+
+                                    <Text style={styles.expectedNetAmount}>
+                                        ₹ {Number(
+                                            expectedEarningData.NetCommission || 0
+                                        ).toLocaleString('en-IN', {
+                                            minimumFractionDigits: 2,
+                                            maximumFractionDigits: 2,
+                                        })}
+                                    </Text>
+                                </View>
+
+                            </View>
+                        ) : (
+                            <View style={styles.expectedEarningEmpty}>
+                                <Text style={styles.expectedEarningErrorText}>
+                                    {t('noExpectedEarning')}
+                                </Text>
+                            </View>
+                        )}
+
+                        {/* Close Button */}
+                        <TouchableOpacity
+                            style={styles.expectedEarningDoneButton}
+                            onPress={() => setExpectedEarningModalVisible(false)}
+                            activeOpacity={0.85}
+                        >
+                            <Text style={styles.expectedEarningDoneText}>
+                                {t('ok')}
                             </Text>
                         </TouchableOpacity>
 
@@ -1171,6 +1449,216 @@ const styles = StyleSheet.create({
         lineHeight: 19,
         marginTop: 6,
         textAlign: 'left',
+    },
+    calculationContainer: {
+        backgroundColor: '#F2F9FA',
+        borderRadius: 10,
+        padding: 12,
+        marginVertical: 8,
+    },
+
+    calculationLabel: {
+        fontFamily: 'InstrumentSans-Regular',
+        fontSize: 12,
+        color: '#6B7A7C',
+        marginBottom: 6,
+    },
+
+    calculationText: {
+        fontFamily: 'InstrumentSans-Bold',
+        fontSize: 13,
+        color: '#0A2E33',
+    },
+
+    calculationDivider: {
+        height: 1,
+        backgroundColor: '#DCE9EB',
+        marginVertical: 10,
+    },
+
+    calculationResultRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+
+    calculationResultLabel: {
+        fontFamily: 'InstrumentSans-Bold',
+        fontSize: 13,
+        color: '#0A2E33',
+        flex: 1,
+    },
+
+    calculationResultAmount: {
+        fontFamily: 'InstrumentSans-Bold',
+        fontSize: 16,
+        color: '#047282',
+    },
+    /* Expected Earning Header Button */
+    expectedEarningButton: {
+        backgroundColor: '#FEA92F',
+        paddingHorizontal: 10,
+        paddingVertical: 8,
+        borderRadius: 10,
+        alignItems: 'center',
+        justifyContent: 'center',
+        minWidth: 95,
+    },
+
+    expectedEarningButtonText: {
+        fontFamily: 'InstrumentSans-Bold',
+        fontSize: 11,
+        color: '#0A2E33',
+        fontWeight: '700',
+    },
+
+    /* Expected Earning Modal */
+    expectedEarningBackdrop: {
+        flex: 1,
+        backgroundColor: 'rgba(10,46,51,0.65)',
+        justifyContent: 'center',
+        alignItems: 'center',
+        paddingHorizontal: 25,
+    },
+
+    expectedEarningModal: {
+        width: '100%',
+        maxWidth: 380,
+        backgroundColor: '#FFFFFF',
+        borderRadius: 22,
+        padding: 20,
+    },
+
+    expectedEarningHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 22,
+    },
+
+    expectedEarningTitle: {
+        fontFamily: 'InstrumentSans-Bold',
+        fontSize: 18,
+        color: '#0A2E33',
+    },
+
+    expectedEarningSubtitle: {
+        fontFamily: 'InstrumentSans-Regular',
+        fontSize: 12,
+        color: '#8A9698',
+        marginTop: 4,
+    },
+
+    expectedEarningClose: {
+        width: 32,
+        height: 32,
+        borderRadius: 16,
+        backgroundColor: '#F2F9FA',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+
+    expectedEarningCloseText: {
+        fontSize: 17,
+        color: '#6B7A7C',
+    },
+
+    expectedEarningContent: {
+        backgroundColor: '#FFFFFF',
+    },
+
+    expectedEarningRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingVertical: 14,
+    },
+
+    expectedEarningLabel: {
+        fontFamily: 'InstrumentSans-Regular',
+        fontSize: 14,
+        color: '#6B7A7C',
+        flex: 1,
+    },
+
+    expectedEarningValue: {
+        fontFamily: 'InstrumentSans-Bold',
+        fontSize: 15,
+        color: '#0A2E33',
+    },
+
+    expectedEarningTds: {
+        fontFamily: 'InstrumentSans-Bold',
+        fontSize: 15,
+        color: '#E27B48',
+    },
+
+    expectedEarningDivider: {
+        height: 1,
+        backgroundColor: '#E9EFF0',
+        marginVertical: 8,
+    },
+
+    expectedNetCard: {
+        backgroundColor: '#EAF5F6',
+        borderRadius: 14,
+        padding: 16,
+        marginTop: 8,
+        alignItems: 'center',
+    },
+
+    expectedNetLabel: {
+        fontFamily: 'InstrumentSans-Bold',
+        fontSize: 13,
+        color: '#047282',
+    },
+
+    expectedNetAmount: {
+        fontFamily: 'InstrumentSans-Bold',
+        fontSize: 26,
+        color: '#047282',
+        marginTop: 8,
+    },
+
+    expectedEarningLoader: {
+        paddingVertical: 35,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+
+    expectedEarningLoaderText: {
+        fontFamily: 'InstrumentSans-Regular',
+        fontSize: 13,
+        color: '#6B7A7C',
+        marginTop: 12,
+    },
+
+    expectedEarningEmpty: {
+        paddingVertical: 30,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+
+    expectedEarningErrorText: {
+        fontFamily: 'InstrumentSans-Regular',
+        fontSize: 13,
+        color: '#6B7A7C',
+        textAlign: 'center',
+    },
+
+    expectedEarningDoneButton: {
+        backgroundColor: '#047282',
+        height: 46,
+        borderRadius: 12,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginTop: 22,
+    },
+
+    expectedEarningDoneText: {
+        fontFamily: 'InstrumentSans-Bold',
+        fontSize: 14,
+        color: '#FFFFFF',
     },
 });
 

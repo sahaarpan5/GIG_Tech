@@ -109,6 +109,7 @@ const TRANSLATIONS = {
         goodAfternoon: 'Good afternoon',
         goodEvening: 'Good evening',
         goodNight: 'Good night',
+        eshop: 'E-Shop Card',
     },
     Bengali: {
         greeting: 'সুপ্রভাত, Rahul 👋', subtitle: 'আজকের কাজের বিবরণ', chooseLanguage: 'ভাষা নির্বাচন করুন',
@@ -125,6 +126,7 @@ const TRANSLATIONS = {
         goodAfternoon: 'শুভ অপরাহ্ন',
         goodEvening: 'শুভ সন্ধ্যা',
         goodNight: 'শুভ রাত্রি',
+        eshop: 'ই-শপ কার্ড',
     },
     Hindi: {
         greeting: 'सुप्रभात, Rahul 👋', subtitle: 'आज के काम का विवरण', chooseLanguage: 'भाषा चुनें',
@@ -141,6 +143,7 @@ const TRANSLATIONS = {
         goodAfternoon: 'नमस्कार',
         goodEvening: 'शुभ संध्या',
         goodNight: 'शुभ रात्रि',
+        eshop: 'ई-शॉप कार्ड',
     },
 };
 
@@ -376,7 +379,7 @@ const NewDashboardScreen = () => {
 
                 Alert.alert(
                     'Success',
-                     'Consent saved successfully.',
+                    'Consent saved successfully.',
                     [
                         {
                             text: 'OK',
@@ -1019,13 +1022,7 @@ const NewDashboardScreen = () => {
                         </View>
                         <Text style={styles.quickTitle}>{t('activityReport')}</Text>
 
-                        <View style={[styles.quickArrow, styles.quickArrowBlue]}>
-                            <Image
-                                source={require('../../assets/arrow-forward.png')}
-                                style={{ height: 14, width: 14, tintColor: '#2C7BE5' }}
-                                resizeMode="contain"
-                            />
-                        </View>
+                        
                     </TouchableOpacity>
 
                     {/* My Earnings */}
@@ -1043,13 +1040,26 @@ const NewDashboardScreen = () => {
                         </View>
                         <Text style={styles.quickTitle}>{t('myEarnings')}</Text>
 
-                        <View style={[styles.quickArrow, styles.quickArrowGreen]}>
+                        
+                    </TouchableOpacity>
+
+
+                    <TouchableOpacity
+                        style={[styles.quickCard, styles.quickCardOrange]}
+                        activeOpacity={0.85}
+                        onPress={() => navigation.navigate('EShopCardScreen')}
+                    >
+                        <View style={[styles.quickIconBox, styles.quickIconOrange]}>
                             <Image
-                                source={require('../../assets/arrow-forward.png')}
-                                style={{ height: 14, width: 14, tintColor: '#22A06B' }}
+                                source={require('../../assets/cube-outline.png')}
+                                style={{ height: 20, width: 20, tintColor: '#FFFFFF' }}
                                 resizeMode="contain"
                             />
                         </View>
+
+                        <Text style={styles.quickTitle}>{t('eshop')}</Text>
+
+                        
                     </TouchableOpacity>
                 </View>
 
@@ -1064,7 +1074,7 @@ const NewDashboardScreen = () => {
                             />
                         </View>
                         <Text style={styles.profileTitle}>{t('profileStatus')}</Text>
-                       
+
                     </View>
 
                     {/* <View style={styles.profileStatusRow}>
@@ -1232,7 +1242,7 @@ const NewDashboardScreen = () => {
                                     />
                                 </View>
                                 <View style={{ flex: 1 }}>
-                                    
+
                                     <Text style={styles.activityDateValue}>
                                         {activityDate.toLocaleDateString('en-GB', {
                                             day: '2-digit',
@@ -2195,6 +2205,13 @@ const styles = StyleSheet.create({
         color: '#FFFFFF',
         fontSize: 17,
         fontWeight: 'bold',
+    },
+    quickCardOrange: {
+        backgroundColor: '#FFF4E5',
+        borderColor: '#FFD9A8',
+    },
+    quickIconOrange: {
+        backgroundColor: '#F5A623',
     },
 });
 
