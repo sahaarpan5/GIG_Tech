@@ -23,6 +23,7 @@ import API from '../../util/API';
 import Geolocation from '@react-native-community/geolocation';
 import { captureRef } from 'react-native-view-shot';
 
+import ProfileScreen from './ProfileScreen';
 
 
 const { width: SCREEN_W } = Dimensions.get('window');
@@ -249,6 +250,7 @@ const NewDashboardScreen = () => {
     const navigation = useNavigation();
 
     const [isAgreed, setIsAgreed] = useState(false);
+    const [showProfile, setShowProfile] = useState(false);
 
     const [workerName, setWorkerName] = useState('');
     const [consentContent, setConsentContent] = useState('');
@@ -825,6 +827,8 @@ const NewDashboardScreen = () => {
             if (response.data?.Status === true && response.data?.Data) {
                 const data = response.data.Data;
 
+                setShowProfile(false);
+
                 setSlData({
                     name: data.ClientName || '',
                     location: data.ClientOfficeName || '',
@@ -840,10 +844,11 @@ const NewDashboardScreen = () => {
                 setProductDropdownVisible(false);
 
                 setConsentContent(data.ConsentContent || '');
-
-
                 setSlContent(Number(data.Worker_ConsentStatus));
                 setContentID(Number(data.ConsentId));
+
+            } else if (response.data?.Status === false) {
+                setShowProfile(true);
             } else {
                 Alert.alert(
                     'Failed',
@@ -866,6 +871,17 @@ const NewDashboardScreen = () => {
             setSlLoading(false);
         }
     };
+    if (showProfile) {
+        return (
+            <ProfileScreen
+                onBack={() => {
+                    setShowProfile(false);
+                    fetchSLDetails();
+                }}
+            />
+        );
+    }
+
 
 
     return (
@@ -1022,7 +1038,7 @@ const NewDashboardScreen = () => {
                         </View>
                         <Text style={styles.quickTitle}>{t('activityReport')}</Text>
 
-                        
+
                     </TouchableOpacity>
 
                     {/* My Earnings */}
@@ -1040,7 +1056,7 @@ const NewDashboardScreen = () => {
                         </View>
                         <Text style={styles.quickTitle}>{t('myEarnings')}</Text>
 
-                        
+
                     </TouchableOpacity>
 
 
@@ -1059,7 +1075,7 @@ const NewDashboardScreen = () => {
 
                         <Text style={styles.quickTitle}>{t('eshop')}</Text>
 
-                        
+
                     </TouchableOpacity>
                 </View>
 

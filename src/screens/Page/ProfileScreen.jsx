@@ -130,7 +130,7 @@ const PROFILE_TRANSLATIONS = {
     },
 };
 
-const ProfileScreen = () => {
+const ProfileScreen = ({ onBack }) => {
     const navigation = useNavigation();
     /* ---- Profile data from API ---- */
     const [profile, setProfile] = useState({
@@ -168,6 +168,7 @@ const ProfileScreen = () => {
         ifsc,
         guardianName,
         relationship,
+        KYC_Status
     } = profile;
 
     const [documentZoom, setDocumentZoom] = useState(1);
@@ -187,7 +188,9 @@ const ProfileScreen = () => {
 
 
     const handleGoBack = () => {
-        if (navigation.canGoBack()) {
+        if (onBack) {
+            onBack();
+        } else if (navigation.canGoBack()) {
             navigation.goBack();
         }
     };
@@ -302,6 +305,7 @@ const ProfileScreen = () => {
                     aadhaarFile: data.AadharFile_Path || '',
                     panFile: data.PANFile_Path || '',
                     bankFile: data.BankFile_Path || '',
+                    KYC_Status: data.KYC_Status || '',
                 });
             } else {
                 setProfile({
@@ -494,7 +498,8 @@ const ProfileScreen = () => {
                         />
 
                         <Text style={styles.verifiedText}>
-                            {t('verified')}
+                           
+                             {KYC_Status || t('verified')}
                         </Text>
                     </View>
 

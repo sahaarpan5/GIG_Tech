@@ -615,7 +615,7 @@ const NewLoginScreen = () => {
                     ['userData', JSON.stringify(userData)],
                     ['workerId', String(userData.WorkerId ?? '')],
                     ['workerName', userData.WorkerName || ''],
-                    ['workerPayrollCode', userData.Worker_PayrollCode || ''],
+                    ['workerPayrollCode', userData.Worker_PayrollCode || userData.Worker_TempCode || ''],
                     ['mobileNo', userData.MobileNo || ''],
                     ['consentContent', userData.ConsentContent || ''],
                     ['consentCode', userData.ConsentCode || ''],
@@ -712,7 +712,7 @@ const NewLoginScreen = () => {
                     ['userData', JSON.stringify(userData)],
                     ['workerId', String(userData.WorkerId ?? '')],
                     ['workerName', userData.WorkerName || ''],
-                    ['workerPayrollCode', userData.Worker_PayrollCode || ''],
+                    ['workerPayrollCode', userData.Worker_PayrollCode || userData.Worker_TempCode || ''],
                     ['mobileNo', userData.MobileNo || ''],
                     ['consentContent', userData.ConsentContent || ''],
                     ['consentCode', userData.ConsentCode || ''],
@@ -809,7 +809,7 @@ const NewLoginScreen = () => {
             // Consent API payload
             const payload = {
                 Op: 1,
-                Worker_PayrollCode: userData.Worker_PayrollCode,
+                Worker_PayrollCode: userData.Worker_PayrollCode || userData.Worker_TempCode,
                 ConsentId: userData.ConsentId,
                 ConsentSignature: signatureBase64,
                 Ip: ""
@@ -1170,16 +1170,16 @@ const NewLoginScreen = () => {
                     )}
 
                     {/* Divider */}
-                    {/* <View style={styles.divider}>
+                    <View style={styles.divider}>
                         <View style={styles.dividerLine} />
                         <View style={styles.dividerPill}>
                             <Text style={styles.dividerText}>{t('or')}</Text>
                         </View>
                         <View style={styles.dividerLine} />
-                    </View> */}
+                    </View>
 
                     {/* Sign up */}
-                    {/* <TouchableOpacity
+                    <TouchableOpacity
                         style={styles.signupRow}
                         onPress={() => navigation.navigate('Registration')}
                         activeOpacity={0.85}
@@ -1189,7 +1189,7 @@ const NewLoginScreen = () => {
                             <Text style={styles.signupLink}>{t('createAccount')}</Text>
                             <Text style={styles.signupArrow}>→</Text>
                         </View>
-                    </TouchableOpacity> */}
+                    </TouchableOpacity>
                 </View>
             </ScrollView>
 
