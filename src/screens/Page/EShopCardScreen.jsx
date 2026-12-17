@@ -25,10 +25,10 @@ import {
    ============================================================ */
 const ESHOP_TRANSLATIONS = {
     English: {
-        title: 'E-Shop Card',
-        subtitle: 'Your digital E-Shop card',
-        noCard: 'No E-Shop card found',
-        emptyMessage: 'Your E-Shop card will appear here',
+        title: 'e-Shram Card',
+        subtitle: 'Your digital e-Shram card',
+        noCard: 'No e-Shram card found',
+        emptyMessage: 'Your e-Shram card will appear here',
         viewCard: 'View Card',
         employeeId: 'Employee ID',
         documentType: 'Document Type',
@@ -38,10 +38,10 @@ const ESHOP_TRANSLATIONS = {
         tapToView: 'Tap to view your card',
     },
     Hindi: {
-        title: 'ई-शॉप कार्ड',
-        subtitle: 'आपका डिजिटल ई-शॉप कार्ड',
-        noCard: 'कोई ई-शॉप कार्ड नहीं मिला',
-        emptyMessage: 'आपका ई-शॉप कार्ड यहाँ दिखाई देगा',
+        title: 'e-Shram Card',
+        subtitle: 'आपका डिजिटल e-Shram कार्ड',
+        noCard: 'कोई e-Shram कार्ड नहीं मिला',
+        emptyMessage: 'आपका e-Shram कार्ड यहाँ दिखाई देगा',
         viewCard: 'कार्ड देखें',
         employeeId: 'कर्मचारी आईडी',
         documentType: 'दस्तावेज़ प्रकार',
@@ -51,10 +51,10 @@ const ESHOP_TRANSLATIONS = {
         tapToView: 'अपना कार्ड देखने के लिए टैप करें',
     },
     Bengali: {
-        title: 'ই-শপ কার্ড',
-        subtitle: 'আপনার ডিজিটাল ই-শপ কার্ড',
-        noCard: 'কোনো ই-শপ কার্ড পাওয়া যায়নি',
-        emptyMessage: 'আপনার ই-শপ কার্ড এখানে দেখা যাবে',
+        title: 'e-Shram Card',
+        subtitle: 'আপনার ডিজিটাল e-Shram কার্ড',
+        noCard: 'কোনো e-Shram কার্ড পাওয়া যায়নি',
+        emptyMessage: 'আপনার e-Shram কার্ড এখানে দেখা যাবে',
         viewCard: 'কার্ড দেখুন',
         employeeId: 'কর্মী আইডি',
         documentType: 'নথির ধরন',
@@ -211,7 +211,7 @@ const EShopCardScreen = ({ navigation }) => {
                 const result = await PermissionsAndroid.request(permission, {
                     title: 'Camera Permission',
                     message:
-                        'We need camera permission to capture your E-Shop Card document.',
+                        'We need camera permission to capture your e-Shram Card document.',
                     buttonPositive: 'Allow',
                     buttonNegative: 'Deny',
                     buttonNeutral: 'Ask Me Later',
@@ -444,7 +444,7 @@ const EShopCardScreen = ({ navigation }) => {
                             resizeMode="contain"
                         />
                         <Text style={styles.docChipText}>
-                            {item.DocumentType || 'E-Shop Card'}
+                            {item.DocumentType || 'e-Shram Card'}
                         </Text>
                     </View>
 
@@ -579,7 +579,7 @@ const EShopCardScreen = ({ navigation }) => {
                         <View style={styles.emptyWrap}>
                             <ActivityIndicator size="large" color="#047282" />
                             <Text style={styles.emptySubtitle}>
-                                Loading E-Shop Card...
+                                Loading e-Shram Card...
                             </Text>
                         </View>
                     ) : (

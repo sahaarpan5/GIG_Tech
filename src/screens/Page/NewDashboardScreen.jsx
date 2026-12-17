@@ -110,7 +110,7 @@ const TRANSLATIONS = {
         goodAfternoon: 'Good afternoon',
         goodEvening: 'Good evening',
         goodNight: 'Good night',
-        eshop: 'E-Shop Card',
+        eshop: 'e-Shram Card',
     },
     Bengali: {
         greeting: 'সুপ্রভাত, Rahul 👋', subtitle: 'আজকের কাজের বিবরণ', chooseLanguage: 'ভাষা নির্বাচন করুন',
@@ -127,7 +127,7 @@ const TRANSLATIONS = {
         goodAfternoon: 'শুভ অপরাহ্ন',
         goodEvening: 'শুভ সন্ধ্যা',
         goodNight: 'শুভ রাত্রি',
-        eshop: 'ই-শপ কার্ড',
+        eshop: 'e-Shram Card',
     },
     Hindi: {
         greeting: 'सुप्रभात, Rahul 👋', subtitle: 'आज के काम का विवरण', chooseLanguage: 'भाषा चुनें',
@@ -144,7 +144,7 @@ const TRANSLATIONS = {
         goodAfternoon: 'नमस्कार',
         goodEvening: 'शुभ संध्या',
         goodNight: 'शुभ रात्रि',
-        eshop: 'ई-शॉप कार्ड',
+        eshop: 'e-Shram Card',
     },
 };
 
