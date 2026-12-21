@@ -444,7 +444,7 @@ const EShopCardScreen = ({ navigation }) => {
                             resizeMode="contain"
                         />
                         <Text style={styles.docChipText}>
-                            {item.DocumentType || 'e-Shram Card'}
+                            e-Shram Card
                         </Text>
                     </View>
 
@@ -462,7 +462,7 @@ const EShopCardScreen = ({ navigation }) => {
                 <View style={styles.detailRow}>
                     <Text style={styles.detailLabel}>{t('documentType')}</Text>
                     <Text style={styles.detailValue}>
-                        {item.DocumentType || '—'}
+                        e-Shram Card
                     </Text>
                 </View>
 

@@ -347,12 +347,17 @@ const NewDashboardScreen = () => {
 
 
             const payload = {
-                Op: 1,
-                Worker_PayrollCode: payrollCode,
-                ConsentId: contentID,
-                OTP: '',
-                ConsentSignature: signatureBase64,
-                Ip: ""
+                 Op: 1,
+                Domain_Code: 'B2B',
+                Worker_GCCode: payrollCode,
+                Worker_Name:workerName,
+                ConsentCode: contentID,
+                SignatureBase64: signatureBase64,
+                CollectionChannel: 'GRANTED',
+                EventType: 'MOBILE',
+                ConsentStatus: 'ACTIVE',
+                DeviceInfo: `${Platform.OS} ${Platform.Version}`,
+                DeviceIp: '',
             };
 
             console.log('Consent Payload:', {

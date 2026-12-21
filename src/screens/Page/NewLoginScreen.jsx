@@ -17,6 +17,7 @@ import {
     Modal,
     PanResponder,
     ActivityIndicator,
+
 } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
@@ -224,26 +225,28 @@ const SignaturePad = ({ onSignedChange, placeholder, signatureRef }) => {
     const currentPath = useRef([]);
     const padHeight = 160;
 
-
-
     const panResponder = useRef(
         PanResponder.create({
             onStartShouldSetPanResponder: () => true,
             onMoveShouldSetPanResponder: () => true,
+
             onPanResponderGrant: (evt) => {
                 const { locationX, locationY } = evt.nativeEvent;
                 currentPath.current = [{ x: locationX, y: locationY }];
                 setPaths((prev) => [...prev, [...currentPath.current]]);
             },
+
             onPanResponderMove: (evt) => {
                 const { locationX, locationY } = evt.nativeEvent;
                 currentPath.current.push({ x: locationX, y: locationY });
+
                 setPaths((prev) => {
                     const next = [...prev];
                     next[next.length - 1] = [...currentPath.current];
                     return next;
                 });
             },
+
             onPanResponderRelease: () => {
                 onSignedChange(true);
             },
@@ -265,17 +268,26 @@ const SignaturePad = ({ onSignedChange, placeholder, signatureRef }) => {
                 {...panResponder.panHandlers}
             >
                 {paths.length === 0 && (
-                    <Text style={styles.signaturePlaceholder}>{placeholder}</Text>
+                    <Text style={styles.signaturePlaceholder}>
+                        {placeholder}
+                    </Text>
                 )}
+
                 {paths.map((path, pathIndex) => (
-                    <View key={pathIndex} style={StyleSheet.absoluteFillObject} pointerEvents="none">
+                    <View
+                        key={pathIndex}
+                        style={StyleSheet.absoluteFillObject}
+                        pointerEvents="none"
+                    >
                         {path.map((point, i) => {
                             if (i === 0) return null;
+
                             const prev = path[i - 1];
                             const dx = point.x - prev.x;
                             const dy = point.y - prev.y;
                             const dist = Math.sqrt(dx * dx + dy * dy);
                             const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+
                             return (
                                 <View
                                     key={i}
@@ -287,8 +299,10 @@ const SignaturePad = ({ onSignedChange, placeholder, signatureRef }) => {
                                         height: 2.5,
                                         backgroundColor: '#0A2E33',
                                         borderRadius: 2,
-                                        transform: [{ translateY: -1.25 }, { rotate: `${angle}deg` }],
-                                        transformOrigin: 'left center',
+                                        transform: [
+                                            { translateY: -1.25 },
+                                            { rotate: `${angle}deg` },
+                                        ],
                                     }}
                                 />
                             );
@@ -297,13 +311,12 @@ const SignaturePad = ({ onSignedChange, placeholder, signatureRef }) => {
                 ))}
             </View>
 
-            <TouchableOpacity onPress={clear} style={styles.clearBtn} activeOpacity={0.7}>
-                <Image
-                    source={require('../../assets/refresh-outline.png')}
-                    style={{ height: 14, width: 14, tintColor: '#E63E6D' }}
-                    resizeMode="contain"
-                />
-                <Text style={styles.clearBtnText}>{'Clear signature'}</Text>
+            <TouchableOpacity
+                onPress={clear}
+                style={styles.clearBtn}
+                activeOpacity={0.7}
+            >
+                <Text style={styles.clearBtnText}>Clear signature</Text>
             </TouchableOpacity>
         </View>
     );
@@ -578,6 +591,7 @@ const NewLoginScreen = () => {
                 lat: '',
                 Long: '',
             };
+            console.log('OTP Login Payload:', payload);
 
             const response = await axios.post(
                 API.GIG_OTP_LOGIN,
@@ -808,11 +822,17 @@ const NewLoginScreen = () => {
 
             // Consent API payload
             const payload = {
-                Op: 1,
-                Worker_PayrollCode: userData.Worker_PayrollCode || userData.Worker_TempCode,
-                ConsentId: userData.ConsentId,
-                ConsentSignature: signatureBase64,
-                Ip: ""
+                Op:1,
+                Domain_Code: 'B2B',
+                Worker_GCCode: userData.Worker_PayrollCode || userData.Worker_TempCode,
+                Worker_Name: userData.WorkerName,
+                ConsentCode: userData.ConsentCode,
+                SignatureBase64: signatureBase64,
+                CollectionChannel: 'GRANTED',
+                EventType: 'MOBILE',
+                ConsentStatus: 'ACTIVE',
+                DeviceInfo: `${Platform.OS} ${Platform.Version}`,
+                DeviceIp: '',
             };
 
             console.log('Consent Payload:', {
@@ -1997,6 +2017,32 @@ const styles = StyleSheet.create({
         color: '#FFFFFF',
         fontSize: 17,
         fontWeight: 'bold',
+    },
+    signatureBox: {
+        height: 160,
+        backgroundColor: '#F7FAFB',
+        borderRadius: 14,
+        borderWidth: 1.5,
+        borderColor: '#D4E9EC',
+        borderStyle: 'dashed',
+        overflow: 'hidden',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+
+    signaturePlaceholder: {
+        color: '#A7B4B6',
+        fontSize: 13,
+    },
+
+    clearBtn: {
+        alignSelf: 'flex-end',
+        marginTop: 8,
+    },
+
+    clearBtnText: {
+        color: '#E63E6D',
+        fontSize: 13,
     },
 });
 

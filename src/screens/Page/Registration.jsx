@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import notifee, { AndroidImportance } from '@notifee/react-native';
 
@@ -17,10 +17,12 @@ import {
     Modal,
     Alert,
     ActivityIndicator,
+    PanResponder,
 } from 'react-native';
 import axios from 'axios';
 import API from '../../util/API';
 import { useNavigation } from '@react-navigation/native';
+import { captureRef } from 'react-native-view-shot';
 
 const LANGUAGES = [
     { key: 'English', label: 'English', native: 'English', code: 'EN' },
@@ -345,12 +347,194 @@ const REGISTRATION_TRANSLATIONS = {
     },
 };
 
+
+
+const SignaturePad = ({
+    onSignedChange,
+    placeholder,
+    signatureRef,
+    signatureActionsRef,
+}) => {
+    const [paths, setPaths] = useState([]);
+    const currentPath = useRef([]);
+
+    const panResponder = useRef(
+        PanResponder.create({
+            onStartShouldSetPanResponder: () => true,
+            onMoveShouldSetPanResponder: () => true,
+
+            onPanResponderGrant: (evt) => {
+                const { locationX, locationY } = evt.nativeEvent;
+
+                currentPath.current = [
+                    { x: locationX, y: locationY },
+                ];
+
+                setPaths(prev => [
+                    ...prev,
+                    [...currentPath.current],
+                ]);
+            },
+
+            onPanResponderMove: (evt) => {
+                const { locationX, locationY } = evt.nativeEvent;
+
+                currentPath.current.push({
+                    x: locationX,
+                    y: locationY,
+                });
+
+                setPaths(prev => {
+                    const updated = [...prev];
+
+                    if (updated.length > 0) {
+                        updated[updated.length - 1] = [
+                            ...currentPath.current,
+                        ];
+                    }
+
+                    return updated;
+                });
+            },
+
+            onPanResponderRelease: () => {
+                if (currentPath.current.length > 0) {
+                    onSignedChange(true);
+                }
+            },
+
+            onPanResponderTerminate: () => {
+                if (currentPath.current.length > 0) {
+                    onSignedChange(true);
+                }
+            },
+        })
+    ).current;
+
+    const clearSignature = () => {
+        currentPath.current = [];
+        setPaths([]);
+        onSignedChange(false);
+    };
+
+    // Expose clear method to parent
+    if (signatureActionsRef) {
+        signatureActionsRef.current = {
+            clear: clearSignature,
+        };
+    }
+
+    return (
+        <View>
+            <View
+                ref={signatureRef}
+                collapsable={false}
+                style={{
+                    height: 160,
+                    width: '100%',
+                    backgroundColor: '#F7FAFB',
+                    borderRadius: 14,
+                    borderWidth: 1.5,
+                    borderColor: '#D4E9EC',
+                    borderStyle: 'dashed',
+                    overflow: 'hidden',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                }}
+                {...panResponder.panHandlers}
+            >
+                {paths.length === 0 && (
+                    <Text
+                        pointerEvents="none"
+                        style={{
+                            color: '#A7B4B6',
+                            fontSize: 13,
+                        }}
+                    >
+                        {placeholder || 'Sign here with your finger'}
+                    </Text>
+                )}
+
+                {paths.map((path, pathIndex) => (
+                    <View
+                        key={pathIndex}
+                        style={StyleSheet.absoluteFillObject}
+                        pointerEvents="none"
+                    >
+                        {path.map((point, index) => {
+                            if (index === 0) return null;
+
+                            const previous = path[index - 1];
+
+                            const dx = point.x - previous.x;
+                            const dy = point.y - previous.y;
+
+                            const distance = Math.sqrt(
+                                dx * dx + dy * dy
+                            );
+
+                            const angle =
+                                (Math.atan2(dy, dx) * 180) / Math.PI;
+
+                            return (
+                                <View
+                                    key={index}
+                                    style={{
+                                        position: 'absolute',
+                                        left: previous.x,
+                                        top: previous.y,
+                                        width: distance,
+                                        height: 2.5,
+                                        backgroundColor: '#0A2E33',
+                                        borderRadius: 2,
+                                        transform: [
+                                            { translateY: -1.25 },
+                                            { rotate: `${angle}deg` },
+                                        ],
+                                    }}
+                                />
+                            );
+                        })}
+                    </View>
+                ))}
+            </View>
+
+            <TouchableOpacity
+                onPress={clearSignature}
+                activeOpacity={0.7}
+                style={{
+                    alignSelf: 'flex-end',
+                    marginTop: 8,
+                    padding: 5,
+                }}
+            >
+                <Text
+                    style={{
+                        color: '#E63E6D',
+                        fontSize: 13,
+                        fontWeight: '600',
+                    }}
+                >
+                    Clear signature
+                </Text>
+            </TouchableOpacity>
+        </View>
+    );
+};
+
+
+
+
 const Registration = () => {
     // Form states
+    const [consentCode, setConsentCode] = useState('');
+    const [consentSubmitLoading, setConsentSubmitLoading] = useState(false);
 
     const navigation = useNavigation();
 
     const [accountLoading, setAccountLoading] = useState(false);
+    const [workerCode, setWorkerCode] = useState('');
+
 
     const [locationSearch, setLocationSearch] = useState('');
     const [name, setName] = useState('');
@@ -418,6 +602,18 @@ const Registration = () => {
     const [calendarMonth, setCalendarMonth] = useState(new Date(2000, 0, 1));
     const [selectedDob, setSelectedDob] = useState(null);
 
+
+    const [dpdpVisible, setDpdpVisible] = useState(false);
+    const [consentContent, setConsentContent] = useState('');
+    const [consentLoading, setConsentLoading] = useState(false);
+
+    const [isAgreed, setIsAgreed] = useState(false);
+    const [isDpdpSigned, setIsDpdpSigned] = useState(false);
+    const [showSignaturePad, setShowSignaturePad] = useState(false);
+
+    const signatureRef = useRef(null);
+    const signatureActionsRef = useRef(null);
+
     // Language
     const [selectedLanguage, setSelectedLanguage] = useState('English');
 
@@ -469,6 +665,174 @@ const Registration = () => {
         fetchStates();
         fetchDistricts();
     }, []);
+
+
+
+
+
+    const fetchDpdpConsent = async () => {
+        try {
+            setConsentLoading(true);
+
+            const response = await axios.post(
+                'https://rms.geniushrtech.com/RMSAPI/api/Gig/ddl',
+                {
+                    Op: 113,
+                    Param1: '',
+                    Param2: '',
+                    Param3: '',
+                    Param4: '',
+                    Param5: '',
+                    Param6: '',
+                    Param7: '',
+                    Worker_PayrollCode: '',
+                },
+                {
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    timeout: 30000,
+                }
+            );
+
+            console.log('DPDP Consent Response:', response.data);
+
+            if (
+                response.data?.Status === true &&
+                response.data?.Data?.length > 0
+            ) {
+                const consentData = response.data.Data[0];
+
+                setConsentContent(consentData.Name || '');
+                setConsentCode(consentData.Id || consentData.Code || '');
+
+                setIsAgreed(false);
+                setIsDpdpSigned(false);
+                setShowSignaturePad(false);
+
+                setDpdpVisible(true);
+            } else {
+                Alert.alert(
+                    'Error',
+                    response.data?.Message || 'Unable to load DPDP consent.'
+                );
+            }
+        } catch (error) {
+            console.log(
+                'DPDP API Error:',
+                error.response?.data || error.message
+            );
+
+            Alert.alert('Error', 'Unable to load DPDP consent.');
+        } finally {
+            setConsentLoading(false);
+        }
+    };
+
+    const handleDpdpAgree = async () => {
+        if (!isAgreed) {
+            Alert.alert('Consent Required', 'Please accept the terms and conditions.');
+            return;
+        }
+
+        if (!isDpdpSigned) {
+            Alert.alert('Signature Required', 'Please provide your signature.');
+            return;
+        }
+
+        if (!workerCode) {
+            Alert.alert('Error', 'Worker code is missing.');
+            return;
+        }
+
+        if (!consentCode) {
+            Alert.alert('Error', 'Consent code is missing.');
+            return;
+        }
+
+        try {
+            setConsentSubmitLoading(true);
+
+            const signatureBase64 = await captureRef(signatureRef.current, {
+                format: 'png',
+                quality: 1,
+                result: 'base64',
+            });
+
+            const payload = {
+                Op:1,
+                Domain_Code: 'B2B',
+                Worker_GCCode: workerCode,
+                Worker_Name: name.trim(),
+                ConsentCode: consentCode,
+                SignatureBase64: signatureBase64,
+                CollectionChannel: 'GRANTED',
+                EventType: 'MOBILE',
+                ConsentStatus: 'ACTIVE',
+                DeviceInfo: `${Platform.OS} ${Platform.Version}`,
+                DeviceIp: '',
+            };
+
+            console.log('DPDP Consent Payload:', payload);
+
+            const response = await axios.post(
+                API.CONSENT,
+                payload,
+                {
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    timeout: 30000,
+                }
+            );
+
+            console.log('DPDP Consent Submit Response:', response.data);
+
+            const responseData = Array.isArray(response.data?.Data)
+                ? response.data.Data[0]
+                : response.data?.Data;
+
+            const isSuccess =
+                response.data?.Status === true ||
+                response.data?.Status === 1 ||
+                responseData?.Status === true ||
+                responseData?.Status === 1;
+
+            if (isSuccess) {
+                setDpdpVisible(false);
+
+                Alert.alert(
+                    'Success',
+                    response.data?.Message || 'Consent submitted successfully.',
+                    [
+                        {
+                            text: 'OK',
+                            onPress: () => navigation.replace('NewLoginScreen'),
+                        },
+                    ]
+                );
+            } else {
+                Alert.alert(
+                    'Consent Failed',
+                    response.data?.Message || 'Unable to submit consent.'
+                );
+            }
+
+        } catch (error) {
+            console.log(
+                'DPDP Consent Submit Error:',
+                error.response?.data || error.message
+            );
+
+            Alert.alert(
+                'Error',
+                error.response?.data?.Message ||
+                'Unable to submit consent. Please try again.'
+            );
+        } finally {
+            setConsentSubmitLoading(false);
+        }
+    };
 
 
     const MONTH_NAMES = [
@@ -1086,23 +1450,17 @@ const Registration = () => {
 
             console.log('Worker Registration Response:', response.data);
 
-            const registrationData = Array.isArray(response.data)
-                ? response.data[0]
+            const registrationData = Array.isArray(response.data?.Data)
+                ? response.data.Data[0]
                 : response.data;
 
-            if (registrationData?.Status === true) {
-                Alert.alert(
-                    'Success',
-                    registrationData?.Message || 'Registration successful.',
-                    [
-                        {
-                            text: 'OK',
-                            onPress: () => {
-                                navigation.replace('NewLoginScreen');
-                            },
-                        },
-                    ]
-                );
+            if (
+
+                registrationData?.Status === 1
+            ) {
+                const workerCode = registrationData?.Worker_GCCode;
+                setWorkerCode(workerCode);
+                await fetchDpdpConsent();
             } else {
                 Alert.alert(
                     'Registration Failed',
@@ -2425,6 +2783,100 @@ const Registration = () => {
                     </View>
                 </View>
             </Modal>
+
+
+            <Modal
+                visible={dpdpVisible}
+                transparent
+                animationType="slide"
+                onRequestClose={() => setDpdpVisible(false)}
+            >
+                <View style={styles.dpdpBackdrop}>
+                    <View style={styles.dpdpSheet}>
+
+                        <View style={styles.modalHeader}>
+                            <Text style={styles.modalTitle}>DPDP Consent</Text>
+
+                            <TouchableOpacity
+                                onPress={() => setDpdpVisible(false)}
+                                style={styles.modalCloseBtn}
+                            >
+                                <Text style={{ fontSize: 20, color: '#6B7A7C' }}>×</Text>
+                            </TouchableOpacity>
+                        </View>
+
+                        <ScrollView
+                            style={{ maxHeight: 220, marginBottom: 14 }}
+                            showsVerticalScrollIndicator
+                        >
+                            <Text style={styles.dpdpText}>
+                                {consentContent}
+                            </Text>
+                        </ScrollView>
+
+                        <TouchableOpacity
+                            onPress={() => {
+                                const newValue = !isAgreed;
+
+                                setIsAgreed(newValue);
+                                setShowSignaturePad(newValue);
+                                setIsDpdpSigned(false);
+
+                                if (!newValue) {
+                                    signatureActionsRef.current?.clear();
+                                }
+                            }}
+                            style={styles.agreementTextContainer}
+                        >
+                            <View style={styles.agreementRow}>
+                                <View
+                                    style={[
+                                        styles.agreementTick,
+                                        isAgreed && styles.agreementTickSelected,
+                                    ]}
+                                >
+                                    {isAgreed && (
+                                        <Text style={styles.agreementTickText}>✓</Text>
+                                    )}
+                                </View>
+
+                                <Text style={styles.agreementText}>
+                                    I hereby agree to the above terms and conditions.
+                                </Text>
+                            </View>
+                        </TouchableOpacity>
+
+                        {showSignaturePad && (
+                            <>
+                                <Text style={styles.signatureLabel}>
+                                    Your Signature
+                                </Text>
+
+                                <SignaturePad
+                                    signatureRef={signatureRef}
+                                    signatureActionsRef={signatureActionsRef}
+                                    onSignedChange={setIsDpdpSigned}
+                                    placeholder="Sign here with your finger"
+                                />
+                            </>
+                        )}
+
+                        <TouchableOpacity
+                            style={[
+                                styles.dpdpAgreeBtn,
+                                !isDpdpSigned && styles.dpdpAgreeBtnDisabled,
+                            ]}
+                            disabled={!isDpdpSigned}
+                            onPress={handleDpdpAgree}
+                        >
+                            <Text style={styles.dpdpAgreeText}>
+                                Agree & Continue
+                            </Text>
+                        </TouchableOpacity>
+
+                    </View>
+                </View>
+            </Modal>
         </KeyboardAvoidingView>
     );
 };
@@ -3118,6 +3570,101 @@ const styles = StyleSheet.create({
     confirmCalendarText: {
         color: '#FFFFFF',
         fontFamily: 'InstrumentSans-Bold',
+    },
+
+    dpdpBackdrop: {
+        flex: 1,
+        backgroundColor: 'rgba(10,46,51,0.55)',
+        justifyContent: 'flex-end',
+    },
+
+    dpdpSheet: {
+        backgroundColor: '#FFFFFF',
+        borderTopLeftRadius: 28,
+        borderTopRightRadius: 28,
+        paddingHorizontal: 24,
+        paddingTop: 20,
+        paddingBottom: Platform.OS === 'ios' ? 34 : 22,
+        maxHeight: '92%',
+    },
+
+    dpdpText: {
+        fontFamily: 'InstrumentSans-Regular',
+        fontSize: 13,
+        lineHeight: 21,
+        color: '#3A4B4E',
+    },
+
+    signatureLabel: {
+        fontFamily: 'InstrumentSans-Bold',
+        fontSize: 13,
+        color: '#0A2E33',
+        marginBottom: 8,
+    },
+
+    agreementTextContainer: {
+        marginTop: 12,
+        marginBottom: 12,
+        paddingVertical: 12,
+        paddingHorizontal: 14,
+        backgroundColor: '#EAF5F6',
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: '#B8DDE1',
+    },
+
+    agreementRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+
+    agreementTick: {
+        width: 24,
+        height: 24,
+        borderRadius: 6,
+        borderWidth: 1.5,
+        borderColor: '#9AAEB0',
+        backgroundColor: '#FFFFFF',
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginRight: 10,
+    },
+
+    agreementTickSelected: {
+        backgroundColor: '#22A06B',
+        borderColor: '#22A06B',
+    },
+
+    agreementTickText: {
+        color: '#FFFFFF',
+        fontSize: 17,
+        fontWeight: 'bold',
+    },
+
+    agreementText: {
+        flex: 1,
+        fontFamily: 'InstrumentSans-Bold',
+        fontSize: 13,
+        color: '#047282',
+    },
+
+    dpdpAgreeBtn: {
+        height: 54,
+        borderRadius: 14,
+        backgroundColor: '#FEA92F',
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginTop: 16,
+    },
+
+    dpdpAgreeBtnDisabled: {
+        backgroundColor: '#F5D9A8',
+    },
+
+    dpdpAgreeText: {
+        fontFamily: 'InstrumentSans-Bold',
+        fontSize: 16,
+        color: '#FFFFFF',
     },
 });
 

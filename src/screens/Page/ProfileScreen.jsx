@@ -13,6 +13,7 @@ import {
     Modal,
     Dimensions,
     Alert,
+    Linking,
     ActivityIndicator,
     ScrollView as RNScrollView,
 } from 'react-native';
@@ -151,6 +152,7 @@ const ProfileScreen = ({ onBack }) => {
         bankFile: '',
         guardianName: '',
         relationship: '',
+        agreementLetter: '',
     });
 
     const {
@@ -272,7 +274,7 @@ const ProfileScreen = ({ onBack }) => {
 
             console.log(
                 'Worker Details API Status:',
-                response.data?.Status
+                response.data
             );
 
             if (
@@ -306,6 +308,7 @@ const ProfileScreen = ({ onBack }) => {
                     panFile: data.PANFile_Path || '',
                     bankFile: data.BankFile_Path || '',
                     KYC_Status: data.KYC_Status || '',
+                    agreementLetter: data.AgreementLetter_Path || '',
                 });
             } else {
                 setProfile({
@@ -350,7 +353,7 @@ const ProfileScreen = ({ onBack }) => {
         }
     };
 
-    const openDocument = (docKey) => {
+    const openDocument = async (docKey) => {
         const documents = {
             aadhaar: {
                 title: 'Aadhaar Card',
@@ -365,10 +368,33 @@ const ProfileScreen = ({ onBack }) => {
                 uri: profile.bankFile,
             },
         };
-        setDocumentZoom(1);
 
-        setSelectedDoc(documents[docKey]);
-        setDocModalVisible(true);
+        const selectedDocument = documents[docKey];
+
+        if (!selectedDocument?.uri) {
+            Alert.alert('Document', 'Document not available.');
+            return;
+        }
+
+        const fileUrl = selectedDocument.uri;
+
+        // Check whether the file is PDF
+        const cleanUrl = fileUrl.split('?')[0].toLowerCase();
+        const isPdf = cleanUrl.endsWith('.pdf');
+
+        if (isPdf) {
+            try {
+                await Linking.openURL(fileUrl);
+            } catch (error) {
+                console.log('Open PDF Error:', error);
+                Alert.alert('Error', 'Unable to open PDF document.');
+            }
+        } else {
+            // Image: open existing preview modal
+            setDocumentZoom(1);
+            setSelectedDoc(selectedDocument);
+            setDocModalVisible(true);
+        }
     };
 
     const closeDocument = () => {
@@ -498,8 +524,8 @@ const ProfileScreen = ({ onBack }) => {
                         />
 
                         <Text style={styles.verifiedText}>
-                           
-                             {KYC_Status || t('verified')}
+
+                            {KYC_Status || t('verified')}
                         </Text>
                     </View>
 
@@ -645,6 +671,30 @@ const ProfileScreen = ({ onBack }) => {
                     <ViewDocumentField
                         label={t('bankFile')}
                         onView={() => openDocument('bank')}
+                        viewLabel={t('viewDocument')}
+                        last
+                    />
+
+
+                  
+
+                    <ViewDocumentField
+                        label="Contract Letter"
+                        onView={async () => {
+                            const pdfUrl = profile.agreementLetter;
+
+                            if (!pdfUrl) {
+                                Alert.alert('Document', 'Contract letter not available.');
+                                return;
+                            }
+
+                            try {
+                                await Linking.openURL(pdfUrl);
+                            } catch (error) {
+                                console.log('Open PDF Error:', error);
+                                Alert.alert('Error', 'Unable to open contract letter.');
+                            }
+                        }}
                         viewLabel={t('viewDocument')}
                         last
                     />
